@@ -40,6 +40,7 @@
 #include "PeersWindow.h"
 #include "TopologyWindow.h"
 #include "TailscaleWindow.h"
+#include "TSConfig.h"
 #include "OpenVPNConfigParser.h"
 #include "WireGuardConfigParser.h"
 #include "VPNMapWindow.h"
@@ -1253,8 +1254,14 @@ MainWindow::_CreateTailscaleProfile(const char* name, const char* controlURL,
 	profile.fName = name;
 	// The control server (public coordination server or a Headscale URL) rides
 	// on fServer; the daemon defaults it to controlplane.tailscale.com if empty.
-	profile.fServer = (controlURL != NULL && *controlURL != '\0')
-		? controlURL : "controlplane.tailscale.com";
+	// Stored normalised to a bare hostname so the profile file reads the way the
+	// field is documented -- the daemon normalises too, which covers profiles
+	// saved by an earlier build with a scheme still in them.
+	BString controlHost = ts::ControlHostFromURL(
+		controlURL != NULL ? controlURL : "");
+	if (controlHost.Length() == 0)
+		controlHost = "controlplane.tailscale.com";
+	profile.fServer = controlHost;
 	profile.fPort = 443;
 	profile.fProtocol = "";
 	profile.fConfigPath = "";

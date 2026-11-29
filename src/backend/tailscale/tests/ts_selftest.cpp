@@ -12,6 +12,7 @@
 
 #include "NaClBox.h"
 #include "PeerPath.h"
+#include "TSConfig.h"
 #include "TSControl.h"
 #include "TSDisco.h"
 #include "TSHpack.h"
@@ -275,6 +276,28 @@ test_control_framing()
 }
 
 
+// The control-server field has always accepted a full URL (the docs invite a
+// Headscale base URL), but the socket layer needs a bare hostname; a scheme
+// handed to getaddrinfo() fails with an error that names nothing useful.
+static void
+test_control_host()
+{
+	CHECK(ControlHostFromURL("controlplane.tailscale.com")=="controlplane.tailscale.com",
+		"bare host passes through");
+	CHECK(ControlHostFromURL("https://controlplane.tailscale.com")=="controlplane.tailscale.com",
+		"scheme dropped");
+	CHECK(ControlHostFromURL("http://head.example.net:8080")=="head.example.net:8080",
+		"http scheme dropped, port left for the caller");
+	CHECK(ControlHostFromURL("https://head.example.net/tsnet")=="head.example.net",
+		"path dropped");
+	CHECK(ControlHostFromURL("https://head.example.net/")=="head.example.net",
+		"trailing slash dropped");
+	CHECK(ControlHostFromURL("  https://head.example.net/mesh  ")=="head.example.net",
+		"surrounding space trimmed");
+	CHECK(ControlHostFromURL("").Length()==0, "empty stays empty (caller defaults)");
+}
+
+
 int main()
 {
 	printf("Tailscale backend self-test (offline)\n");
@@ -287,6 +310,7 @@ int main()
 	test_netmap_peers_dns_route();
 	test_pathstate();
 	test_control_framing();
+	test_control_host();
 	printf("---\n%d passed, %d failed\n", sPass, sFail);
 	return sFail == 0 ? 0 : 1;
 }

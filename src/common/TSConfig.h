@@ -35,6 +35,15 @@ namespace ts {
 // deployment supplies its own base URL, e.g. "https://headscale.example.net").
 extern const char* const kDefaultControlURL;
 
+// Reduce a control-server setting to the bare hostname the socket layer needs.
+// A profile may legitimately hold either form -- the dialog pre-fills a plain
+// host, while a Headscale deployment is normally written as a base URL with a
+// scheme -- but getaddrinfo() resolves neither "https://host" nor "host/path",
+// and the resulting failure surfaces far from here as an opaque socket error.
+// A scheme and any path are dropped. Note the control connection is always made
+// to port 443 (see TailscaleBackend), so a port in the value is not honoured.
+extern	BString	ControlHostFromURL(const BString& value);
+
 
 class TSConfig {
 public:

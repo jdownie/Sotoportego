@@ -115,8 +115,11 @@ directly (or via a relay). Sotoportego implements the client from scratch.
    account…* — Tailscale signs you in with an identity provider, not
    email/password.
 2. **Add the network**: *Tailscale → Add Tailscale network…*, name it, leave
-   the control server as `controlplane.tailscale.com` (or a self-hosted
-   Headscale), and leave **Auth key** blank for browser sign-in.
+   the control server as `controlplane.tailscale.com` (or your self-hosted
+   Headscale — a full `https://host` URL is fine, the scheme and any path are
+   stripped), and leave **Auth key** blank for browser sign-in. The name you
+   type is also the name the node appears under in your tailnet, because the
+   client sends it as the Hostinfo hostname — so name it after the machine.
 3. **Connect**: a browser opens to authorize the machine (skipped if already
    authorized or you pasted a pre-auth key). The header shows *Connected* with
    the node's `100.x` address.
@@ -131,7 +134,9 @@ and WireGuard data plane (with initiator + responder rekey) are implemented and
 were confirmed live end to end, including direct NAT traversal. It's marked
 *experimental* while exit-node full-tunnel routing and long-run stability are
 hardened. A pre-auth key (for headless machines) is stored in the Haiku
-keystore, never in the profile. See `design/tailscale/`; the offline test suite
+keystore, never in the profile. Note the register request sends no `Ephemeral`
+flag, so a node joined with a reusable pre-auth key stays in your tailnet until
+you remove it in the admin console. See `design/tailscale/`; the offline test suite
 is `make -C src/backend/tailscale/tests check`.
 
 ### VPNGate map

@@ -21,6 +21,7 @@
 #include "VPNProtocol.h"		// kFieldPeer* status fields
 
 #include "TSBackoff.h"
+#include "TSConfig.h"			// ControlHostFromURL
 #include "TSControl.h"			// kControlProtocolVersion
 #include "TSControlSession.h"
 #include "TSDisco.h"
@@ -111,10 +112,12 @@ TailscaleBackend::Connect(const VPNProfile& profile)
 	// Snapshot what the worker needs so the thread never touches the profile.
 	// fServer carries the control host for a Tailscale profile; default to the
 	// public coordination server. The tailnet hostname defaults to the profile
-	// name.
-	if (profile.fServer.Length() > 0)
-		fControlHost = profile.fServer;
-	else
+	// name. The value may arrive as a bare host or as a full base URL -- the
+	// UI invites a Headscale endpoint, which users write with a scheme -- and
+	// getaddrinfo() rejects the scheme-prefixed form, so normalise here rather
+	// than letting it fail later as an unexplained socket error.
+	fControlHost = ts::ControlHostFromURL(profile.fServer);
+	if (fControlHost.Length() == 0)
 		fControlHost = kDefaultControlHost;
 	fHostname = profile.fName;
 	// Optional pre-auth key: when the profile carries one, register non-

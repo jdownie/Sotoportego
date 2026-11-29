@@ -61,6 +61,27 @@ TSConfig::SetControlURL(const char* url)
 }
 
 
+BString
+ControlHostFromURL(const BString& value)
+{
+	BString host(value);
+	host.Trim();
+
+	// Drop a leading scheme, if there is one.
+	int32 scheme = host.FindFirst("://");
+	if (scheme >= 0)
+		host.Remove(0, scheme + 3);
+
+	// Drop a path: a self-hosted deployment can be written as
+	// "https://head.example.net/tsnet", where only the host is usable here.
+	int32 path = host.FindFirst('/');
+	if (path >= 0)
+		host.Truncate(path);
+
+	return host;
+}
+
+
 status_t
 TSConfig::Load(const char* profileName)
 {
