@@ -75,8 +75,12 @@ setarch x86 make clean
 setarch x86 ./scripts/make-hpkg.sh
 ```
 
-The script detects the architecture from the shell (`x86` under `setarch`), so
-it writes `dist/sotoportego-<version>-x86.hpkg` with the right architecture set.
+The script names the file after the image's **package** architecture, which on a
+hybrid image is `x86_gcc2` — even though `setarch x86` has put your shell on the
+`x86` *toolchain*. So expect `dist/sotoportego-<version>-x86_gcc2.hpkg`, and that
+is correct: it matches how HaikuPorts labels its own secondary-arch builds for
+this image (`openvpn_x86-<version>-x86_gcc2.hpkg`). Build directories keep using
+the toolchain name (`objects.x86-cc15-release`); the two are different things.
 Install it with:
 
 ```
@@ -100,9 +104,17 @@ It starts the background daemon automatically.
 * **C++ errors right at the start of the build** (unknown types, `-std=`
   complaints, template failures) → gcc2 is compiling the code. You forgot the
   `setarch x86` prefix, or your shell's `getarch` still reports `x86_gcc2`.
-  Re-run with `setarch x86` in front.
+  The object directory confirms it: `objects.x86-cc2-release` is GCC 2.95,
+  `objects.x86-cc15-release` is the modern compiler. A single lambda is enough
+  to produce a cascade ending in `parse error before '['` plus bogus
+  "undeclared" and "At top level" errors — only the first message is real.
 * **Linker error: `cannot find -lcrypto` / `-lssl`** → the OpenSSL 3 devel
   package for x86 is missing. Install it (see step 2).
-* **`make-hpkg.sh` produced a `…-x86_gcc2.hpkg`** → you ran it without
-  `setarch x86`, so it picked up the primary architecture. Run
-  `setarch x86 ./scripts/make-hpkg.sh`.
+* **`pkgman install` says `package sotoportego-… is not installable`**, with no
+  dependency detail → the package is labelled `architecture=x86`. On a hybrid
+  image that label has to be the image's *primary* architecture (`x86_gcc2`)
+  even though the binaries came from the secondary toolchain; `make-hpkg.sh`
+  now derives it with `getarch -p`. Rebuild it.
+* **`make-hpkg.sh` refuses with `'cc' is gcc2`** → you ran it without
+  `setarch x86`. It stops up front instead of building, and possibly packaging,
+  gcc2 output.
