@@ -64,8 +64,9 @@ SYSTEM_INCLUDE_PATHS = /system/develop/headers/private/interface
 # Additional paths to look for local headers.
 LOCAL_INCLUDE_PATHS = ../common
 
-# Level of optimization: none, some, full.
-OPTIMIZE := some
+# Level of optimization: NONE, SOME or FULL. The engine matches uppercase only, so
+# a lowercase value silently falls through to FULL (-O3).
+OPTIMIZE := SOME
 
 # Locales.
 LOCALES =
@@ -73,8 +74,9 @@ LOCALES =
 # Preprocessor symbols to define.
 DEFINES =
 
-# Warning level: none, all.
-WARNINGS = all
+# Warning level: ALL or NONE, uppercase only -- anything else emits neither -Wall nor
+# -w (i.e. the compiler defaults), so this is not a cosmetic difference.
+WARNINGS = ALL
 
 # Keep debugging symbols in the image (yes/no via SYMBOLS/DEBUGGER).
 SYMBOLS :=
