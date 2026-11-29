@@ -58,7 +58,11 @@ If Sotoportego saves you time, consider supporting development:
 
 ## Requirements
 
-* **Haiku R1/beta5 or newer** on x86_64, with the standard `makefile-engine`.
+* **Haiku R1/beta5 or newer** on x86_64 or 32-bit x86, with the standard `makefile-engine`.
+* **To build from source**: `pkgman install haiku_devel git openssl3_devel` —
+  `haiku_devel` supplies the engine, compilers and headers and is *not* in the
+  standard installer image. On a 32-bit hybrid image both toolchain-sensitive
+  packages take an `_x86` suffix; see [BUILD-32bit.md](BUILD-32bit.md).
 * **OpenVPN** (for OpenVPN profiles): `pkgman install openvpn`.
 * **libcrypto** (OpenSSL 3, ships with Haiku) — for WireGuard and Tailscale.
 * The kernel **tunnel** add-on, shipped with Haiku. The daemon brings up

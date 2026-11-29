@@ -1,7 +1,8 @@
 # Building Sotoportego on 32-bit Haiku (x86)
 
-Sotoportego builds and runs on 32-bit Haiku too. It just needs one extra habit:
-run every build command under `setarch x86`. Here's why, and the exact steps.
+Sotoportego builds and runs on 32-bit Haiku too. The top-level `make` takes care
+of the toolchain switch by itself; this page explains what it is doing, and what
+to type when you build a single directory by hand.
 
 ## Why `setarch x86`?
 
@@ -9,7 +10,9 @@ The standard 32-bit Haiku image is a **"hybrid" (gcc2h)** system: the legacy
 **gcc2** is the *primary* compiler and a **modern gcc** is the *secondary* one.
 Sotoportego uses modern C++, which **gcc2 cannot compile**. `setarch x86`
 switches your shell to the secondary (modern) toolchain, so the build uses the
-right compiler. Just prefix your commands with it — that's the whole trick.
+right compiler — and the top-level Makefile now detects the legacy default and
+re-runs itself under it, so a plain `make` works either way. Build one directory
+directly (`make -C src/server`) and you still need the prefix yourself.
 
 ## 1. Confirm you're on 32-bit Haiku
 
@@ -29,12 +32,17 @@ getarch
 
 ## 2. Install the build dependencies
 
-You need `git` and the OpenSSL 3 **development** package for the secondary
-(x86) architecture:
+You need the development package, `git`, and the OpenSSL 3 **development**
+package for the secondary (x86) architecture:
 
 ```
-pkgman install git openssl3_x86_devel
+pkgman install haiku_devel git openssl3_x86_devel
 ```
+
+`haiku_devel` is the one people miss: it is **not** in the standard installer
+image (Haiku adds it only to bootstrap images), and it is what provides
+`makefile-engine`, the compilers and the headers the GUI builds against. Without
+it, `make` stops with `no makefile-engine found`.
 
 On a hybrid system, packages for the secondary architecture carry the **`_x86`**
 suffix, which is why it's `openssl3_x86_devel` and not `openssl3_devel`. If
@@ -56,17 +64,27 @@ cd Sotoportego
 
 ## 4. Build
 
-Prefix the build with `setarch x86` so it uses the modern gcc:
+Just:
 
 ```
-setarch x86 make
+make
 ```
+
+On a hybrid image the top-level Makefile sees that the default `cc` is gcc 2.95
+and re-runs itself under `setarch x86`, printing
+`note: 'cc' is gcc … on this image; building with 'setarch x86'`. Giving the
+prefix yourself (`setarch x86 make`) still works and does the same thing without
+the note; it is also what to use if you build one directory directly
+(`setarch x86 make -C src/server`).
 
 This builds the daemon, the CLI and the GUI. The binaries land in each
-subdirectory's `objects.x86-*-release/` folder. To start clean later:
+subdirectory's `objects.x86-cc<version>-release/` folder (for example
+`objects.x86-cc15-release` — the `cc<version>` part is the compiler that was
+used, so a `cc2` directory means the legacy toolchain got through somehow). To
+start clean later:
 
 ```
-setarch x86 make clean
+make clean
 ```
 
 ## 5. (Optional) Build an installable package
@@ -101,15 +119,20 @@ It starts the background daemon automatically.
 
 ## Troubleshooting
 
-* **C++ errors right at the start of the build** (unknown types, `-std=`
-  complaints, template failures) → gcc2 is compiling the code. You forgot the
-  `setarch x86` prefix, or your shell's `getarch` still reports `x86_gcc2`.
-  The object directory confirms it: `objects.x86-cc2-release` is GCC 2.95,
-  `objects.x86-cc15-release` is the modern compiler. A single lambda is enough
-  to produce a cascade ending in `parse error before '['` plus bogus
-  "undeclared" and "At top level" errors — only the first message is real.
+* **`Makefile: … *** 'cc' is gcc 2.95, which cannot build this code`** → you are
+  building one directory directly, or the automatic switch was skipped. Run
+  `setarch x86 make`, or `setarch x86 make -C src/server`. If instead it says
+  `still gcc 2.95 under 'setarch x86'`, the image has no modern compiler at all —
+  install the development package (`pkgman install haiku_devel`).
+* **C++ errors from an older checkout** (unknown types, `-std=` complaints,
+  template failures) → gcc2 compiled the code. The object directory name records
+  which toolchain ran: `objects.x86-cc2-release` is GCC 2.95,
+  `objects.x86-cc15-release` is the modern one. A single lambda is enough to
+  produce a cascade ending in `parse error before '['` plus bogus "undeclared"
+  and "At top level" errors — only the first message is real.
 * **Linker error: `cannot find -lcrypto` / `-lssl`** → the OpenSSL 3 devel
-  package for x86 is missing. Install it (see step 2).
+  package for x86 is missing. The Makefiles now check for it up front and print
+  the `pkgman install` line to run (see step 2).
 * **`pkgman install` says `package sotoportego-… is not installable`**, with no
   dependency detail → the package is labelled `architecture=x86`. On a hybrid
   image that label has to be the image's *primary* architecture (`x86_gcc2`)

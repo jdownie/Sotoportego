@@ -75,6 +75,17 @@ RSRCS =
 # the TLS client transport for the Tailscale control channel and DERP.
 # $(STDCPPLIBS) pulls in libstdc++/libsupc++ — the makefile-engine links with
 # `cc`, which does not add the C++ runtime itself.
+# OpenSSL 3 is a real dependency, not an optional one: libcrypto gives the
+# WireGuard/Tailscale crypto and libssl the control-channel TLS. On a hybrid
+# image the usable libraries come from the _x86-suffixed package (a primary-arch
+# openssl3 is built with the legacy compiler), so probe both paths and name the
+# right package rather than letting the link die with "cannot find -lcrypto".
+HAVE_LIBCRYPTO := \
+	$(shell ls /boot/system/develop/lib/x86/libcrypto.so /boot/system/develop/lib/libcrypto.so 2>/dev/null | head -n 1)
+ifeq ($(strip $(HAVE_LIBCRYPTO)),)
+$(error no libcrypto for this arch -- run: pkgman install openssl3_x86_devel on a hybrid image, or pkgman install openssl3_devel on 64-bit)
+endif
+
 LIBS = be network crypto ssl $(STDCPPLIBS)
 
 # Additional paths to directories following the standard libXXX.so layout.
@@ -114,7 +125,5 @@ APP_VERSION :=
 # (DRIVER only) where the driver lives.
 DRIVER_PATH =
 
-## Include the Makefile-Engine.
-DEVEL_DIRECTORY := \
-	$(shell findpaths -r "makefile_engine" B_FIND_PATH_DEVELOP_DIRECTORY)
-include $(DEVEL_DIRECTORY)/etc/makefile-engine
+## Shared checks (haiku_devel present, not the legacy gcc2) + the Makefile-Engine.
+include ../BuildChecks.mk

@@ -69,7 +69,5 @@ APP_VERSION :=
 # (DRIVER only) where the driver lives.
 DRIVER_PATH =
 
-## Include the Makefile-Engine.
-DEVEL_DIRECTORY := \
-	$(shell findpaths -r "makefile_engine" B_FIND_PATH_DEVELOP_DIRECTORY)
-include $(DEVEL_DIRECTORY)/etc/makefile-engine
+## Shared checks (haiku_devel present, not the legacy gcc2) + the Makefile-Engine.
+include ../BuildChecks.mk
